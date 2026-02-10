@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Notes Formatter Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+    <!-- PDF Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --docs-blue: #1a73e8;
+            --docs-text: #000000;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f3f4;
+            color: var(--docs-text);
+        }
+
+        #rendered-output {
+            background: white;
+            min-height: 1056px;
+            width: 100%;
+            max-width: 850px;
+            margin: 20px auto;
+            padding: 50px 70px;
+            box-shadow: 0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15);
+            line-height: 1.4;
+            color: #000000;
+        }
+
+        /* Headings - Tightened margins to remove unwanted gaps */
+        #rendered-output h1 { font-size: 24pt; font-weight: 700; margin-bottom: 6pt; margin-top: 0; }
+        #rendered-output h2 { font-size: 16pt; font-weight: 700; margin-top: 12pt; margin-bottom: 4pt; border-bottom: 1px solid #e8eaed; padding-bottom: 2pt; }
+        #rendered-output h3 { font-size: 13pt; font-weight: 700; margin-top: 8pt; margin-bottom: 3pt; }
+        #rendered-output h4 { font-size: 11pt; font-weight: 700; margin-top: 6pt; margin-bottom: 1pt; }
+
+        #rendered-output p { margin-bottom: 4pt; font-size: 11pt; }
+        #rendered-output .italic-sub { font-family: 'Lora', serif; font-style: italic; color: #5f6368; font-size: 11pt; margin-bottom: 8pt; }
+
+        #rendered-output ul { margin-bottom: 6pt; padding-left: 20pt; }
+        #rendered-output li { margin-bottom: 2pt; list-style-type: disc; font-size: 11pt; }
+
+        /* Tightened horizontal rule margins */
+        #rendered-output hr { border: 0; border-top: 1px solid #e8eaed; margin: 6pt 0; width: 100%; }
+
+        /* Concept Map Styling */
+        .concept-line {
+            display: block;
+            white-space: pre;
+            font-size: 10.5pt;
+            color: #202124;
+            line-height: 1.3;
+        }
+        .concept-connector {
+            color: #70757a;
+            font-weight: 400;
+        }
+
+        /* Table Styling */
+        #rendered-output table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8pt 0;
+            font-size: 10.5pt;
+        }
+        #rendered-output th, #rendered-output td {
+            border: 1px solid #dadce0;
+            padding: 6pt 10pt;
+            text-align: left;
+            vertical-align: top;
+        }
+        #rendered-output th {
+            background-color: #f8f9fa;
+            font-weight: 700;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 10px; }
+
+        .success-toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #202124;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 4px;
+            display: none;
+            z-index: 100;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        /* Printing adjustments */
+        @media print {
+            body { background-color: white; }
+            #rendered-output { box-shadow: none; margin: 0; padding: 0; width: 100%; max-width: none; }
+            nav, .w-1\/3, .success-toast { display: none; }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <nav class="bg-white border-b px-6 py-2 flex justify-between items-center z-50">
+        <div class="flex items-center gap-3">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="2" width="16" height="20" rx="2" fill="#4285F4"/>
+                <path d="M8 7h8v2H8V7zm0 4h8v2H8v-2zm0 4h5v2H8v-2z" fill="white"/>
+            </svg>
+            <h1 class="font-medium text-gray-700">Study Notes Formatter</h1>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="clearAll()" class="px-3 py-1.5 text-xs text-gray-400 hover:text-gray-700 font-medium transition">Clear</button>
+            <button onclick="downloadAsPDF()" class="px-4 py-1.5 text-xs text-blue-600 hover:bg-blue-50 font-medium rounded border border-blue-200 transition flex items-center gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Download PDF
+            </button>
+            <button onclick="copyRichText()" class="bg-[#1a73e8] hover:bg-[#1765cc] text-white px-5 py-1.5 rounded text-xs font-medium shadow-sm flex items-center gap-2 transition">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"></path><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"></path></svg>
+                Copy for Google Docs
+            </button>
+        </div>
+    </nav>
+
+    <main class="flex flex-1 overflow-hidden">
+        <div class="w-1/3 flex flex-col bg-white border-r">
+            <div class="p-3 bg-gray-50 border-b flex justify-between items-center">
+                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Input Area</span>
+                <div class="flex gap-3">
+                    <button onclick="clearAll()" class="text-[10px] font-bold text-gray-400 hover:text-red-500 uppercase flex items-center gap-1 transition">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        Clear
+                    </button>
+                    <button onclick="pasteFromClipboard()" class="text-[10px] font-bold text-blue-600 hover:text-blue-800 uppercase flex items-center gap-1 transition">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                        Paste
+                    </button>
+                </div>
+            </div>
+            <textarea 
+                id="raw-input" 
+                class="flex-1 p-5 text-sm font-mono text-gray-600 outline-none resize-none custom-scrollbar"
+                placeholder="Paste your notes here..."
+                oninput="handleInput()"
+            ></textarea>
+        </div>
+
+        <div class="w-2/3 overflow-y-auto bg-[#f1f3f4] custom-scrollbar p-5">
+            <div id="rendered-output"></div>
+        </div>
+    </main>
+
+    <div id="toast" class="success-toast">Content ready! Press Ctrl+V in your Google Doc.</div>
+
+    <script>
+        const inputArea = document.getElementById('raw-input');
+        const outputArea = document.getElementById('rendered-output');
+
+        function handleInput() {
+            const text = inputArea.value;
+            outputArea.innerHTML = text.trim() ? parseMarkdown(text) : '<div class="h-full flex items-center justify-center text-gray-300 italic">Preview area</div>';
+        }
+
+        function parseMarkdown(text) {
+            const lines = text.split('\n');
+            let html = '';
+            let inList = false;
+            let inTable = false;
+            let tableData = [];
+            let lastWasEmpty = false;
+
+            const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
+            const closeTable = () => { if (inTable) { html += generateTableHtml(tableData); tableData = []; inTable = false; } };
+
+            lines.forEach(line => {
+                let trimmed = line.trim();
+
+                if (trimmed === '---') { 
+                    closeList(); closeTable(); 
+                    html += '<hr>'; 
+                    lastWasEmpty = false;
+                    return; 
+                }
+
+                if (trimmed.includes('├──') || trimmed.includes('└──') || (trimmed.includes('│') && trimmed.length > 1)) {
+                    closeList(); closeTable();
+                    html += `<div class="concept-line">${line.replace(/├──/g, '<span class="concept-connector">├──</span>').replace(/└──/g, '<span class="concept-connector">└──</span>').replace(/│/g, '<span class="concept-connector">│</span>')}</div>`;
+                    lastWasEmpty = false;
+                    return;
+                }
+
+                if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+                    closeList();
+                    if (trimmed.includes('---')) { inTable = true; return; }
+                    inTable = true;
+                    tableData.push(trimmed.split('|').filter((c, idx, arr) => idx !== 0 && idx !== arr.length - 1).map(c => c.trim()));
+                    lastWasEmpty = false;
+                    return;
+                } else { closeTable(); }
+
+                if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += `<li>${formatInline(trimmed.substring(2))}</li>`;
+                    lastWasEmpty = false;
+                    return;
+                } else { closeList(); }
+
+                if (trimmed.startsWith('#### ')) html += `<h4>${formatInline(trimmed.substring(5))}</h4>`;
+                else if (trimmed.startsWith('### ')) html += `<h3>${formatInline(trimmed.substring(4))}</h3>`;
+                else if (trimmed.startsWith('## ')) html += `<h2>${formatInline(trimmed.substring(3))}</h2>`;
+                else if (trimmed.startsWith('# ')) html += `<h1>${formatInline(trimmed.substring(2))}</h1>`;
+                else if (trimmed.startsWith('*') && trimmed.endsWith('*') && !trimmed.includes('**')) html += `<p class="italic-sub">${trimmed.slice(1, -1)}</p>`;
+                else if (trimmed === '') {
+                    // Only add an empty space if the previous line wasn't empty to prevent "long gaps"
+                    if (!lastWasEmpty) {
+                        html += '<p style="margin-bottom: 2pt;">&nbsp;</p>';
+                    }
+                    lastWasEmpty = true;
+                    return;
+                }
+                else html += `<p>${formatInline(trimmed)}</p>`;
+                
+                lastWasEmpty = false;
+            });
+
+            closeList(); closeTable();
+            return html;
+        }
+
+        function generateTableHtml(data) {
+            if (!data.length) return '';
+            let html = '<table>';
+            data.forEach((row, i) => {
+                html += '<tr>';
+                row.forEach(cell => { html += `<${i === 0 ? 'th' : 'td'}>${formatInline(cell)}</${i === 0 ? 'th' : 'td'}>`; });
+                html += '</tr>';
+            });
+            return html + '</table>';
+        }
+
+        function formatInline(text) {
+            return (text || '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>');
+        }
+
+        async function copyRichText() {
+            const content = outputArea.innerHTML;
+            const style = `body { font-family: Arial, sans-serif; line-height: 1.4; color: #000; }
+                h1 { font-size: 24pt; font-weight: bold; margin-bottom: 6pt; }
+                h2 { font-size: 16pt; font-weight: bold; margin-top: 12pt; border-bottom: 1pt solid #ccc; }
+                h3 { font-size: 13pt; font-weight: bold; margin-top: 8pt; }
+                table { border-collapse: collapse; width: 100%; margin: 8pt 0; }
+                th, td { border: 1pt solid #dadce0; padding: 6pt; text-align: left; }
+                th { background-color: #f8f9fa; font-weight: bold; }
+                hr { border: 0; border-top: 1pt solid #eee; margin: 6pt 0; }
+                .concept-line { font-family: Courier New, monospace; white-space: pre; font-size: 10pt; line-height: 1.2; }`;
+
+            const fullHtml = `<html><head><meta charset="utf-8"><style>${style}</style></head><body>${content}</body></html>`;
+
+            try {
+                const blobHtml = new Blob([fullHtml], { type: 'text/html' });
+                const blobText = new Blob([outputArea.innerText], { type: 'text/plain' });
+                const data = [new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText })];
+                await navigator.clipboard.write(data);
+                showToast("Content ready! Press Ctrl+V in your Google Doc.");
+            } catch (err) {
+                const el = document.createElement('div');
+                el.innerHTML = content;
+                document.body.appendChild(el);
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const sel = window.getSelection();
+                sel.removeAllRanges(); sel.addRange(range);
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                showToast("Content ready! Press Ctrl+V in your Google Doc.");
+            }
+        }
+
+        async function pasteFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    inputArea.value = text;
+                    handleInput();
+                    showToast("Notes pasted successfully!");
+                }
+            } catch (err) {
+                showToast("Unable to access clipboard. Please use Ctrl+V.");
+            }
+        }
+
+        function downloadAsPDF() {
+            const element = document.getElementById('rendered-output');
+            if (!element.innerText.trim()) return;
+
+            const opt = {
+                margin:       10,
+                filename:     'StudyNotes.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Start progress toast
+            showToast("Generating PDF...");
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                showToast("PDF Downloaded!");
+            });
+        }
+
+        function showToast(message) {
+            const t = document.getElementById('toast');
+            t.innerText = message;
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 3000);
+        }
+
+        function clearAll() { inputArea.value = ''; handleInput(); }
+
+        window.onload = () => {
+            inputArea.value = ``;
+            handleInput();
+        };
+    </script>
+</body>
+</html>
