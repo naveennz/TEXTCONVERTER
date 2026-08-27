@@ -6,327 +6,473 @@
     <title>Study Notes Formatter Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital@0;1&display=swap" rel="stylesheet">
-    <!-- PDF Generation Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
-        :root {
-            --docs-blue: #1a73e8;
-            --docs-text: #000000;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f1f3f4;
-            color: var(--docs-text);
-        }
-
+        :root { --docs-blue: #1a73e8; --docs-text: #000000; }
+        body { font-family: "Inter", sans-serif; background-color: #f1f3f4; color: var(--docs-text); }
         #rendered-output {
-            background: white;
-            min-height: 1056px;
-            width: 100%;
-            max-width: 850px;
-            margin: 20px auto;
-            padding: 50px 70px;
+            background: white; min-height: 1056px; width: 100%; max-width: 850px;
+            margin: 20px auto; padding: 50px 70px; box-sizing: border-box;
             box-shadow: 0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15);
-            line-height: 1.4;
-            color: #000000;
+            line-height: 1.4; color: #000;
         }
-
-        /* Headings - Tightened margins to remove unwanted gaps */
         #rendered-output h1 { font-size: 24pt; font-weight: 700; margin-bottom: 6pt; margin-top: 0; }
         #rendered-output h2 { font-size: 16pt; font-weight: 700; margin-top: 12pt; margin-bottom: 4pt; border-bottom: 1px solid #e8eaed; padding-bottom: 2pt; }
         #rendered-output h3 { font-size: 13pt; font-weight: 700; margin-top: 8pt; margin-bottom: 3pt; }
         #rendered-output h4 { font-size: 11pt; font-weight: 700; margin-top: 6pt; margin-bottom: 1pt; }
-
         #rendered-output p { margin-bottom: 4pt; font-size: 11pt; }
-        #rendered-output .italic-sub { font-family: 'Lora', serif; font-style: italic; color: #5f6368; font-size: 11pt; margin-bottom: 8pt; }
-
+        #rendered-output .italic-sub { font-family: "Lora", serif; font-style: italic; color: #5f6368; font-size: 11pt; margin-bottom: 8pt; }
         #rendered-output ul { margin-bottom: 6pt; padding-left: 20pt; }
+        #rendered-output ul ul { margin-bottom: 0; margin-top: 1pt; padding-left: 16pt; }
         #rendered-output li { margin-bottom: 2pt; list-style-type: disc; font-size: 11pt; }
-
-        /* Tightened horizontal rule margins */
+        #rendered-output ul ul li { list-style-type: circle; }
         #rendered-output hr { border: 0; border-top: 1px solid #e8eaed; margin: 6pt 0; width: 100%; }
-
-        /* Concept Map Styling */
-        .concept-line {
-            display: block;
-            white-space: pre;
+        #rendered-output table { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 10.5pt; }
+        #rendered-output th, #rendered-output td { border: 1px solid #dadce0; padding: 6pt 10pt; text-align: left; vertical-align: top; }
+        #rendered-output thead th { background-color: #f8f9fa; font-weight: 700; }
+        #rendered-output code { font-family: "Courier New", Courier, monospace; font-size: 10pt; background: #f1f3f4; padding: 1px 4px; border-radius: 3px; }
+        .concept-block {
+            font-family: "Courier New", Courier, monospace;
             font-size: 10.5pt;
             color: #202124;
-            line-height: 1.3;
-        }
-        .concept-connector {
-            color: #70757a;
-            font-weight: 400;
-        }
-
-        /* Table Styling */
-        #rendered-output table {
-            width: 100%;
-            border-collapse: collapse;
+            line-height: 1.6;
+            white-space: pre;
             margin: 8pt 0;
-            font-size: 10.5pt;
+            padding: 10pt 14pt;
+            background: #f8f9fa;
+            border: 1px solid #e8eaed;
+            border-radius: 4px;
+            overflow-x: auto;
+            display: block;
         }
-        #rendered-output th, #rendered-output td {
-            border: 1px solid #dadce0;
-            padding: 6pt 10pt;
-            text-align: left;
-            vertical-align: top;
-        }
-        #rendered-output th {
-            background-color: #f8f9fa;
-            font-weight: 700;
-        }
-
+        .concept-connector { color: #5f6368; font-weight: 500; }
+        .placeholder-text { height: 100%; display: flex; align-items: center; justify-content: center; color: #c0c0c0; font-style: italic; font-size: 13pt; user-select: none; }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 10px; }
-
-        .success-toast {
-            position: fixed;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #202124;
-            color: white;
-            padding: 10px 24px;
-            border-radius: 4px;
-            display: none;
-            z-index: 100;
-            font-size: 14px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        }
-
-        /* Printing adjustments */
+        .success-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #202124; color: white; padding: 10px 24px; border-radius: 4px; display: none; z-index: 100; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); white-space: nowrap; }
         @media print {
             body { background-color: white; }
             #rendered-output { box-shadow: none; margin: 0; padding: 0; width: 100%; max-width: none; }
-            nav, .w-1\/3, .success-toast { display: none; }
+            nav, .sidebar, .success-toast { display: none !important; }
         }
     </style>
 </head>
 <body class="flex flex-col h-screen overflow-hidden">
 
-    <nav class="bg-white border-b px-6 py-2 flex justify-between items-center z-50">
-        <div class="flex items-center gap-3">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <rect x="4" y="2" width="16" height="20" rx="2" fill="#4285F4"/>
-                <path d="M8 7h8v2H8V7zm0 4h8v2H8v-2zm0 4h5v2H8v-2z" fill="white"/>
-            </svg>
-            <h1 class="font-medium text-gray-700">Study Notes Formatter</h1>
-        </div>
-        <div class="flex gap-2">
-            <button onclick="clearAll()" class="px-3 py-1.5 text-xs text-gray-400 hover:text-gray-700 font-medium transition">Clear</button>
-            <button onclick="downloadAsPDF()" class="px-4 py-1.5 text-xs text-blue-600 hover:bg-blue-50 font-medium rounded border border-blue-200 transition flex items-center gap-2">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                Download PDF
-            </button>
-            <button onclick="copyRichText()" class="bg-[#1a73e8] hover:bg-[#1765cc] text-white px-5 py-1.5 rounded text-xs font-medium shadow-sm flex items-center gap-2 transition">
-                <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"></path><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"></path></svg>
-                Copy for Google Docs
-            </button>
-        </div>
-    </nav>
+<nav class="bg-white border-b px-6 py-2 flex justify-between items-center z-50 flex-shrink-0">
+    <div class="flex items-center gap-3">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="2" width="16" height="20" rx="2" fill="#4285F4"/>
+            <path d="M8 7h8v2H8V7zm0 4h8v2H8v-2zm0 4h5v2H8v-2z" fill="white"/>
+        </svg>
+        <h1 class="font-medium text-gray-700 text-sm">Study Notes Formatter</h1>
+    </div>
+    <div class="flex gap-2 items-center">
+        <span class="text-[10px] text-gray-300 hidden sm:block">Ctrl+Shift+C to copy &bull; Ctrl+Shift+P for PDF</span>
+        <button onclick="clearAll()" class="px-3 py-1.5 text-xs text-gray-400 hover:text-gray-700 font-medium transition">Clear</button>
+        <button onclick="downloadAsPDF()" class="px-4 py-1.5 text-xs text-blue-600 hover:bg-blue-50 font-medium rounded border border-blue-200 transition flex items-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download PDF
+        </button>
+        <button onclick="copyRichText()" class="bg-[#1a73e8] hover:bg-[#1765cc] text-white px-5 py-1.5 rounded text-xs font-medium shadow-sm flex items-center gap-2 transition">
+            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"/><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"/></svg>
+            Copy for Google Docs
+        </button>
+    </div>
+</nav>
 
-    <main class="flex flex-1 overflow-hidden">
-        <div class="w-1/3 flex flex-col bg-white border-r">
-            <div class="p-3 bg-gray-50 border-b flex justify-between items-center">
-                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Input Area</span>
-                <div class="flex gap-3">
-                    <button onclick="clearAll()" class="text-[10px] font-bold text-gray-400 hover:text-red-500 uppercase flex items-center gap-1 transition">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                        Clear
-                    </button>
-                    <button onclick="pasteFromClipboard()" class="text-[10px] font-bold text-blue-600 hover:text-blue-800 uppercase flex items-center gap-1 transition">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
-                        Paste
-                    </button>
-                </div>
+<main class="flex flex-1 overflow-hidden">
+    <div class="sidebar w-1/3 flex flex-col bg-white border-r flex-shrink-0">
+        <div class="p-3 bg-gray-50 border-b flex justify-between items-center flex-shrink-0">
+            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Input Area</span>
+            <div class="flex gap-3">
+                <button onclick="clearAll()" class="text-[10px] font-bold text-gray-400 hover:text-red-500 uppercase flex items-center gap-1 transition">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    Clear
+                </button>
+                <button onclick="pasteFromClipboard()" class="text-[10px] font-bold text-blue-600 hover:text-blue-800 uppercase flex items-center gap-1 transition">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                    Paste
+                </button>
             </div>
-            <textarea 
-                id="raw-input" 
-                class="flex-1 p-5 text-sm font-mono text-gray-600 outline-none resize-none custom-scrollbar"
-                placeholder="Paste your notes here..."
-                oninput="handleInput()"
-            ></textarea>
         </div>
+        <textarea
+            id="raw-input"
+            class="flex-1 p-5 text-sm font-mono text-gray-600 outline-none resize-none custom-scrollbar"
+            placeholder="Paste your notes here...
 
-        <div class="w-2/3 overflow-y-auto bg-[#f1f3f4] custom-scrollbar p-5">
-            <div id="rendered-output"></div>
+Supports:
+# Heading 1  /  ## Heading 2  /  ### Heading 3
+**bold**, *italic*, `inline code`
+- bullet list
+  - nested bullet
+| Col A | Col B |
+|-------|-------|
+| data  | data  |
+--- (horizontal rule)
+Tree diagrams with: ├── └── │"
+            oninput="handleInput()"
+            spellcheck="false"
+        ></textarea>
+    </div>
+
+    <div class="w-2/3 overflow-y-auto bg-[#f1f3f4] custom-scrollbar p-5">
+        <div id="rendered-output">
+            <div class="placeholder-text">Preview area</div>
         </div>
-    </main>
+    </div>
+</main>
 
-    <div id="toast" class="success-toast">Content ready! Press Ctrl+V in your Google Doc.</div>
+<div id="toast" class="success-toast" role="status" aria-live="polite"></div>
 
-    <script>
-        const inputArea = document.getElementById('raw-input');
-        const outputArea = document.getElementById('rendered-output');
+<script>
+const inputArea  = document.getElementById("raw-input");
+const outputArea = document.getElementById("rendered-output");
 
-        function handleInput() {
-            const text = inputArea.value;
-            outputArea.innerHTML = text.trim() ? parseMarkdown(text) : '<div class="h-full flex items-center justify-center text-gray-300 italic">Preview area</div>';
+/* ── Escape raw text before injecting into HTML (XSS prevention) ── */
+function escapeHtml(str) {
+    return (str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+/* ── Inline formatting: bold → italic → inline-code ── */
+function formatInline(raw) {
+    let t = escapeHtml(raw || "");
+    t = t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");          // bold first
+    t = t.replace(/\*(?!\s)(.+?)(?<!\s)\*/g, "<em>$1</em>");         // italic
+    t = t.replace(/`([^`]+)`/g, "<code>$1</code>");                   // inline code
+    return t;
+}
+
+/* ── Diagram line detector:
+   Returns true for lines that are clearly part of a box-drawing / tree diagram.
+   Handles:
+     • Unicode box chars  │ ─ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼
+     • Plain lone pipe    |   (only whitespace around it)
+     • ASCII art bars     |-------|   |_______|   ───
+── */
+function isDiagramIndicator(line) {
+    const t = line.trim();
+    if (!t) return false;
+    // Unicode box-drawing characters
+    if (/[│─┌┐└┘├┤┬┴┼]/.test(t)) return true;
+    // Lone pipe(s) surrounded only by spaces  e.g.  "    |    " or "  | |  "
+    if (/^[\| ]+$/.test(t) && t.includes("|")) return true;
+    // ASCII horizontal connectors  |------|  or  |_______|
+    if (/\|[-_]{2,}/.test(t) || /[-_]{2,}\|/.test(t)) return true;
+    return false;
+}
+
+/* ── Two-pass diagram-block builder.
+   Pass 1: mark lines that are definitely diagram indicators.
+   Pass 2: expand marks to absorb adjacent non-blank, non-heading text lines
+           (these are the node labels that sit between connector lines).
+   Returns a boolean array, one entry per line. ── */
+function markDiagramLines(lines) {
+    const marked = lines.map(l => isDiagramIndicator(l));
+
+    // Expand: if a marked line has an adjacent non-blank, non-special neighbour,
+    // absorb it (repeat until stable so multi-level labels propagate).
+    let changed = true;
+    while (changed) {
+        changed = false;
+        for (let i = 0; i < lines.length; i++) {
+            if (!marked[i]) continue;
+            for (const nb of [i - 1, i + 1]) {
+                if (nb < 0 || nb >= lines.length || marked[nb]) continue;
+                const t = lines[nb].trim();
+                if (!t) continue;                         // blank — stop expansion
+                if (/^#+\s/.test(t)) continue;           // heading — don't absorb
+                if (t === "---") continue;                // HR — don't absorb
+                if (/^```/.test(t)) continue;            // fence — don't absorb
+                if (t.startsWith("|") && t.endsWith("|") && t.length > 2) continue; // table row
+                marked[nb] = true;
+                changed = true;
+            }
         }
+    }
+    return marked;
+}
 
-        function parseMarkdown(text) {
-            const lines = text.split('\n');
-            let html = '';
-            let inList = false;
-            let inTable = false;
-            let tableData = [];
-            let lastWasEmpty = false;
+/* ── Render a single line of diagram text, colouring connector chars ── */
+function renderDiagramLine(raw) {
+    return escapeHtml(raw)
+        .replace(/[│─┌┐└┘├┤┬┴┼]/g,  m => `<span class="concept-connector">${m}</span>`)
+        .replace(/\|/g,               m => `<span class="concept-connector">${m}</span>`)
+        .replace(/[-_]{3,}/g,         m => `<span class="concept-connector">${m}</span>`);
+}
 
-            const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
-            const closeTable = () => { if (inTable) { html += generateTableHtml(tableData); tableData = []; inTable = false; } };
+/* ── Main Markdown → HTML parser ── */
+function parseMarkdown(text) {
+    const lines = text.split("\n");
 
-            lines.forEach(line => {
-                let trimmed = line.trim();
+    /* ── Pre-pass: handle fenced code blocks (```...```) first.
+       We scan for opening fences and fast-forward to the closing fence,
+       collecting the inner lines into a diagram block. ── */
+    const diagramMarked = markDiagramLines(lines);
 
-                if (trimmed === '---') { 
-                    closeList(); closeTable(); 
-                    html += '<hr>'; 
-                    lastWasEmpty = false;
-                    return; 
-                }
+    let html = "";
+    let inList = false, listDepth = 0;
+    let inTable = false, tableRows = [];
+    let prevEmpty = false, firstContent = true;
 
-                if (trimmed.includes('├──') || trimmed.includes('└──') || (trimmed.includes('│') && trimmed.length > 1)) {
-                    closeList(); closeTable();
-                    html += `<div class="concept-line">${line.replace(/├──/g, '<span class="concept-connector">├──</span>').replace(/└──/g, '<span class="concept-connector">└──</span>').replace(/│/g, '<span class="concept-connector">│</span>')}</div>`;
-                    lastWasEmpty = false;
-                    return;
-                }
+    const closeList = () => {
+        if (!inList) return;
+        if (listDepth === 2) html += "</ul>";
+        html += "</ul>";
+        inList = false; listDepth = 0;
+    };
 
-                if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
-                    closeList();
-                    if (trimmed.includes('---')) { inTable = true; return; }
-                    inTable = true;
-                    tableData.push(trimmed.split('|').filter((c, idx, arr) => idx !== 0 && idx !== arr.length - 1).map(c => c.trim()));
-                    lastWasEmpty = false;
-                    return;
-                } else { closeTable(); }
+    const closeTable = () => {
+        if (!inTable) return;
+        html += buildTable(tableRows);
+        tableRows = []; inTable = false;
+    };
 
-                if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-                    if (!inList) { html += '<ul>'; inList = true; }
-                    html += `<li>${formatInline(trimmed.substring(2))}</li>`;
-                    lastWasEmpty = false;
-                    return;
-                } else { closeList(); }
+    for (let i = 0; i < lines.length; i++) {
+        const raw     = lines[i];
+        const trimmed = raw.trim();
 
-                if (trimmed.startsWith('#### ')) html += `<h4>${formatInline(trimmed.substring(5))}</h4>`;
-                else if (trimmed.startsWith('### ')) html += `<h3>${formatInline(trimmed.substring(4))}</h3>`;
-                else if (trimmed.startsWith('## ')) html += `<h2>${formatInline(trimmed.substring(3))}</h2>`;
-                else if (trimmed.startsWith('# ')) html += `<h1>${formatInline(trimmed.substring(2))}</h1>`;
-                else if (trimmed.startsWith('*') && trimmed.endsWith('*') && !trimmed.includes('**')) html += `<p class="italic-sub">${trimmed.slice(1, -1)}</p>`;
-                else if (trimmed === '') {
-                    // Only add an empty space if the previous line wasn't empty to prevent "long gaps"
-                    if (!lastWasEmpty) {
-                        html += '<p style="margin-bottom: 2pt;">&nbsp;</p>';
-                    }
-                    lastWasEmpty = true;
-                    return;
-                }
-                else html += `<p>${formatInline(trimmed)}</p>`;
-                
-                lastWasEmpty = false;
-            });
-
+        /* ── FENCED CODE BLOCK  ```[lang]\n...\n``` ── */
+        if (/^```/.test(trimmed)) {
             closeList(); closeTable();
-            return html;
-        }
-
-        function generateTableHtml(data) {
-            if (!data.length) return '';
-            let html = '<table>';
-            data.forEach((row, i) => {
-                html += '<tr>';
-                row.forEach(cell => { html += `<${i === 0 ? 'th' : 'td'}>${formatInline(cell)}</${i === 0 ? 'th' : 'td'}>`; });
-                html += '</tr>';
-            });
-            return html + '</table>';
-        }
-
-        function formatInline(text) {
-            return (text || '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>');
-        }
-
-        async function copyRichText() {
-            const content = outputArea.innerHTML;
-            const style = `body { font-family: Arial, sans-serif; line-height: 1.4; color: #000; }
-                h1 { font-size: 24pt; font-weight: bold; margin-bottom: 6pt; }
-                h2 { font-size: 16pt; font-weight: bold; margin-top: 12pt; border-bottom: 1pt solid #ccc; }
-                h3 { font-size: 13pt; font-weight: bold; margin-top: 8pt; }
-                table { border-collapse: collapse; width: 100%; margin: 8pt 0; }
-                th, td { border: 1pt solid #dadce0; padding: 6pt; text-align: left; }
-                th { background-color: #f8f9fa; font-weight: bold; }
-                hr { border: 0; border-top: 1pt solid #eee; margin: 6pt 0; }
-                .concept-line { font-family: Courier New, monospace; white-space: pre; font-size: 10pt; line-height: 1.2; }`;
-
-            const fullHtml = `<html><head><meta charset="utf-8"><style>${style}</style></head><body>${content}</body></html>`;
-
-            try {
-                const blobHtml = new Blob([fullHtml], { type: 'text/html' });
-                const blobText = new Blob([outputArea.innerText], { type: 'text/plain' });
-                const data = [new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText })];
-                await navigator.clipboard.write(data);
-                showToast("Content ready! Press Ctrl+V in your Google Doc.");
-            } catch (err) {
-                const el = document.createElement('div');
-                el.innerHTML = content;
-                document.body.appendChild(el);
-                const range = document.createRange();
-                range.selectNodeContents(el);
-                const sel = window.getSelection();
-                sel.removeAllRanges(); sel.addRange(range);
-                document.execCommand('copy');
-                document.body.removeChild(el);
-                showToast("Content ready! Press Ctrl+V in your Google Doc.");
+            // Collect lines until closing fence
+            const blockLines = [];
+            i++;
+            while (i < lines.length && !/^```/.test(lines[i].trim())) {
+                blockLines.push(lines[i]);
+                i++;
             }
+            // Render collected lines as a concept block
+            if (blockLines.length) {
+                const inner = blockLines
+                    .map(l => renderDiagramLine(l))
+                    .join("\n");
+                html += `<div class="concept-block">${inner}</div>`;
+            }
+            prevEmpty = false;
+            continue;
         }
 
-        async function pasteFromClipboard() {
-            try {
-                const text = await navigator.clipboard.readText();
-                if (text) {
-                    inputArea.value = text;
-                    handleInput();
-                    showToast("Notes pasted successfully!");
+        /* blank line */
+        if (trimmed === "") {
+            if (firstContent || prevEmpty || inTable) continue;
+            prevEmpty = true;
+            continue;
+        }
+        firstContent = false;
+
+        /* horizontal rule */
+        if (trimmed === "---") {
+            closeList(); closeTable();
+            html += "<hr>";
+            prevEmpty = false;
+            continue;
+        }
+
+        /* table row */
+        if (trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.length > 2) {
+            closeList();
+            if (/^\|[\s:|-]+\|$/.test(trimmed)) { inTable = true; prevEmpty = false; continue; }
+            inTable = true;
+            tableRows.push(trimmed.slice(1, -1).split("|").map(c => c.trim()));
+            prevEmpty = false;
+            continue;
+        } else { closeTable(); }
+
+        /* ── DIAGRAM BLOCK (bare box-drawing / ASCII art, not in a fence) ──
+           Group consecutive diagram-marked lines into one concept-block. ── */
+        if (diagramMarked[i]) {
+            closeList();
+            // Collect this and all immediately following marked lines
+            const blockLines = [];
+            while (i < lines.length && (diagramMarked[i] || (lines[i].trim() === "" && i + 1 < lines.length && diagramMarked[i + 1]))) {
+                if (lines[i].trim() === "") {
+                    blockLines.push(""); // preserve internal blank rows
+                } else {
+                    blockLines.push(lines[i]);
                 }
-            } catch (err) {
-                showToast("Unable to access clipboard. Please use Ctrl+V.");
+                i++;
             }
+            i--; // outer loop will increment
+            // Strip leading/trailing blank rows from block
+            while (blockLines.length && blockLines[0].trim() === "")  blockLines.shift();
+            while (blockLines.length && blockLines[blockLines.length - 1].trim() === "") blockLines.pop();
+            if (blockLines.length) {
+                const inner = blockLines.map(l => renderDiagramLine(l)).join("\n");
+                html += `<div class="concept-block">${inner}</div>`;
+            }
+            prevEmpty = false;
+            continue;
         }
 
-        function downloadAsPDF() {
-            const element = document.getElementById('rendered-output');
-            if (!element.innerText.trim()) return;
+        /* bullet list (supports 1 level of nesting with 2+ spaces) */
+        const listMatch = raw.match(/^(\s*)([-*])\s+(.+)/);
+        if (listMatch) {
+            const depth   = listMatch[1].length >= 2 ? 2 : 1;
+            const content = formatInline(listMatch[3]);
+            if (!inList) { html += "<ul>"; inList = true; listDepth = 1; }
+            if (depth === 2 && listDepth === 1) { html += "<ul>"; listDepth = 2; }
+            else if (depth === 1 && listDepth === 2) { html += "</ul>"; listDepth = 1; }
+            html += "<li>" + content + "</li>";
+            prevEmpty = false;
+            continue;
+        } else { closeList(); }
 
-            const opt = {
-                margin:       10,
-                filename:     'StudyNotes.pdf',
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
+        /* headings */
+        if      (trimmed.startsWith("#### ")) html += "<h4>" + formatInline(trimmed.slice(5))  + "</h4>";
+        else if (trimmed.startsWith("### "))  html += "<h3>" + formatInline(trimmed.slice(4))  + "</h3>";
+        else if (trimmed.startsWith("## "))   html += "<h2>" + formatInline(trimmed.slice(3))  + "</h2>";
+        else if (trimmed.startsWith("# "))    html += "<h1>" + formatInline(trimmed.slice(2))  + "</h1>";
 
-            // Start progress toast
-            showToast("Generating PDF...");
-            
-            html2pdf().set(opt).from(element).save().then(() => {
-                showToast("PDF Downloaded!");
-            });
+        /* italic subtitle shorthand: *text* alone on a line */
+        else if (/^\*[^*].+[^*]\*$/.test(trimmed)) {
+            html += `<p class="italic-sub">${escapeHtml(trimmed.slice(1, -1))}</p>`;
         }
 
-        function showToast(message) {
-            const t = document.getElementById('toast');
-            t.innerText = message;
-            t.style.display = 'block';
-            setTimeout(() => t.style.display = 'none', 3000);
+        /* paragraph */
+        else {
+            if (prevEmpty) html += `<p style="margin:0;line-height:0.5em;">&nbsp;</p>`;
+            html += `<p>${formatInline(trimmed)}</p>`;
         }
 
-        function clearAll() { inputArea.value = ''; handleInput(); }
+        prevEmpty = false;
+    }
 
-        window.onload = () => {
-            inputArea.value = ``;
-            handleInput();
-        };
-    </script>
+    closeList(); closeTable();
+    return html;
+}
+
+/* ── Build accessible table with thead/tbody ── */
+function buildTable(rows) {
+    if (!rows.length) return "";
+    let html = "<table>";
+    rows.forEach((row, i) => {
+        if (i === 0) {
+            html += "<thead><tr>";
+            row.forEach(c => { html += "<th scope=\"col\">" + formatInline(c) + "</th>"; });
+            html += "</tr></thead><tbody>";
+        } else {
+            html += "<tr>";
+            row.forEach(c => { html += "<td>" + formatInline(c) + "</td>"; });
+            html += "</tr>";
+        }
+    });
+    html += "</tbody></table>";
+    return html;
+}
+
+/* ── Input handler ── */
+function handleInput() {
+    const text = inputArea.value;
+    outputArea.innerHTML = text.trim()
+        ? parseMarkdown(text)
+        : "<div class=\"placeholder-text\">Preview area</div>";
+}
+
+/* ── Copy rich HTML for Google Docs ── */
+async function copyRichText() {
+    if (!outputArea.innerText.trim()) { showToast("Nothing to copy — add some notes first."); return; }
+    const content = outputArea.innerHTML;
+    const style = "body{font-family:Arial,sans-serif;line-height:1.4;color:#000}" +
+        "h1{font-size:24pt;font-weight:bold;margin-bottom:6pt}" +
+        "h2{font-size:16pt;font-weight:bold;margin-top:12pt;border-bottom:1pt solid #ccc}" +
+        "h3{font-size:13pt;font-weight:bold;margin-top:8pt}" +
+        "h4{font-size:11pt;font-weight:bold;margin-top:6pt}" +
+        "table{border-collapse:collapse;width:100%;margin:8pt 0}" +
+        "th,td{border:1pt solid #dadce0;padding:6pt;text-align:left;vertical-align:top}" +
+        "thead th{background:#f8f9fa;font-weight:bold}" +
+        "hr{border:0;border-top:1pt solid #eee;margin:6pt 0}" +
+        ".concept-block{font-family:'Courier New',monospace;white-space:pre;font-size:10pt}" +
+        "code{font-family:'Courier New',monospace;font-size:10pt;background:#f1f3f4;padding:1px 4px}";
+    const fullHtml = "<html><head><meta charset=\"utf-8\"><style>" + style + "</style></head><body>" + content + "</body></html>";
+
+    try {
+        await navigator.clipboard.write([new ClipboardItem({
+            "text/html":  new Blob([fullHtml], { type: "text/html" }),
+            "text/plain": new Blob([outputArea.innerText], { type: "text/plain" })
+        })]);
+        showToast("Content ready! Press Ctrl+V in your Google Doc.");
+    } catch (_) {
+        try {
+            const temp = document.createElement("div");
+            temp.innerHTML = content;
+            temp.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
+            document.body.appendChild(temp);
+            const range = document.createRange();
+            range.selectNodeContents(temp);
+            const sel = window.getSelection();
+            sel.removeAllRanges(); sel.addRange(range);
+            document.execCommand("copy");
+            sel.removeAllRanges();
+            document.body.removeChild(temp);
+            showToast("Content ready! Press Ctrl+V in your Google Doc.");
+        } catch (__) {
+            showToast("Copy failed. Select the preview manually and press Ctrl+C.");
+        }
+    }
+}
+
+/* ── Paste from clipboard ── */
+async function pasteFromClipboard() {
+    try {
+        if (navigator.permissions) {
+            const p = await navigator.permissions.query({ name: "clipboard-read" });
+            if (p.state === "denied") throw new Error("denied");
+        }
+        const text = await navigator.clipboard.readText();
+        if (text) { inputArea.value = text; handleInput(); showToast("Notes pasted!"); }
+        else       { showToast("Clipboard appears to be empty."); }
+    } catch (_) {
+        inputArea.focus();
+        showToast("Click the text area then press Ctrl+V to paste.");
+    }
+}
+
+/* ── Download PDF (clones DOM so live preview is never mutated) ── */
+function downloadAsPDF() {
+    if (!outputArea.innerText.trim()) { showToast("Nothing to export — add some notes first."); return; }
+    const clone = outputArea.cloneNode(true);
+    clone.style.cssText = "position:fixed;left:-9999px;top:0;width:750px;padding:40px 60px;background:white;box-sizing:border-box";
+    document.body.appendChild(clone);
+    const opt = {
+        margin:      [10, 10, 10, 10],
+        filename:    "StudyNotes.pdf",
+        image:       { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF:       { unit: "mm", format: "a4", orientation: "portrait" }
+    };
+    showToast("Generating PDF\u2026");
+    html2pdf().set(opt).from(clone).save()
+        .then(() => { document.body.removeChild(clone); showToast("PDF downloaded!"); })
+        .catch(() => { document.body.removeChild(clone); showToast("PDF generation failed. Try again."); });
+}
+
+/* ── Toast (prevents overlap via clearTimeout) ── */
+let toastTimer = null;
+function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.display = "none"; toastTimer = null; }, 3000);
+}
+
+/* ── Clear all ── */
+function clearAll() { inputArea.value = ""; handleInput(); inputArea.focus(); }
+
+/* ── Keyboard shortcuts ── */
+document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "C") { e.preventDefault(); copyRichText(); }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "P") { e.preventDefault(); downloadAsPDF(); }
+});
+
+/* Initial render */
+handleInput();
+</script>
 </body>
 </html>
